@@ -13,6 +13,7 @@ const BAR_PULSES = PPQ * 4;
 
 let song = Song.newSong();
 let songId = null; // The saved song this one was opened from or saved as.
+let savedAs = null; // The song as it was last saved, opened or started, to tell if it has changes.
 let songs = [];
 let peers = [];
 // While playing: when bar 0 started, in performance.now() time, and the tempo since then.
@@ -53,12 +54,15 @@ function writeJson(key, value) {
   }
 }
 
-const save = () => writeJson(STORAGE_KEY, { song, songId });
+const save = () => writeJson(STORAGE_KEY, { song, songId, savedAs });
+const songSignature = () => JSON.stringify(song);
+const songUnsaved = () => songSignature() !== savedAs;
 
 function restore() {
   const saved = readJson(STORAGE_KEY, {});
   song = Song.cleanSong(saved.song);
   songId = typeof saved.songId === "string" ? saved.songId : null;
+  savedAs = typeof saved.savedAs === "string" ? saved.savedAs : null;
   songs = cleanSongs(readJson(SONGS_KEY, []));
   const kept = readJson(PREFS_KEY, {});
   prefs.countIn = Boolean(kept.countIn);
@@ -1714,6 +1718,7 @@ function openSong(item, { offer = true } = {}) {
   if (playback.on) togglePlay();
   song = Song.cleanSong(JSON.parse(JSON.stringify(item.song)));
   songId = item.id;
+  savedAs = songSignature();
   save();
   render();
   // Offers to put the song's patterns and sounds into the grids, so they match it.
@@ -1825,10 +1830,12 @@ function exportMidi() {
   setStatus(`Downloaded ${anchor.download}, with ${tracks} track${tracks === 1 ? "" : "s"}. Each section plays once.${gaps}`, Boolean(missing.length));
 }
 
+// Save keeps the song under its name, and Save as asks a name for a new one. Each says
+// whether it saved, for New's Save first.
 function saveSong(asNew) {
-  if (!song.name) {
-    const name = window.prompt("Name this song", "")?.trim();
-    if (!name) return;
+  if (!song.name || asNew) {
+    const name = window.prompt(asNew ? "Save as a new song named" : "Name this song", song.name || "")?.trim();
+    if (!name) return false;
     song.name = name.slice(0, 40);
   }
   const existing = !asNew && songs.find((item) => item.id === songId);
@@ -1841,9 +1848,33 @@ function saveSong(asNew) {
     songId = item.id;
   }
   writeJson(SONGS_KEY, songs);
+  savedAs = songSignature();
   save();
   render();
   setStatus(`Saved "${song.name}".`);
+  return true;
+}
+
+/* New starts a new song. If this one has changes that aren't saved, it asks first, as
+   every grid does. */
+function newSong() {
+  return NewWork.run({
+    unsaved: songUnsaved(),
+    what: song.name ? `"${song.name}" has changes that aren't saved yet.` : "This song isn't saved yet.",
+    lose: "New starts again with an empty song. Changes you don't save are lost.",
+    saveLabel: songId && song.name ? "Save first" : "Save as\u2026",
+    save: async () => saveSong(false),
+    start: () => {
+      if (playback.on) togglePlay();
+      song = Song.newSong();
+      songId = null;
+      savedAs = songSignature();
+      $("load-offer").hidden = true;
+      save();
+      render();
+      setStatus("New: an empty song. Save keeps it in this browser.");
+    },
+  });
 }
 
 function download(name, text) {
@@ -1957,14 +1988,7 @@ function bind() {
   $("picker-search").oninput = () => { if (picker) { picker.filter.words = $("picker-search").value; renderPicker(); } };
   $("save").onclick = () => saveSong(false);
   $("save-new").onclick = () => saveSong(true);
-  $("new-song").onclick = () => {
-    if (!window.confirm("Start a new song? Unsaved changes to this one are lost.")) return;
-    if (playback.on) togglePlay();
-    song = Song.newSong();
-    songId = null;
-    save();
-    render();
-  };
+  $("new-song").onclick = newSong;
   $("export").onclick = () => {
     download(`songs-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: "song-grid", version: 1, songs }, null, 1));
     setStatus(`Downloaded a backup of ${songs.length} song${songs.length === 1 ? "" : "s"}.`);
@@ -1979,7 +2003,14 @@ function bind() {
   $("help-open").onclick = () => $("help").showModal();
   $("help-close").onclick = () => $("help").close();
   document.addEventListener("keydown", (event) => {
-    if (event.target.closest("input, select, textarea") || document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
+    // Cmd+S saves the song, and Cmd+Shift+S saves it as a new one, as on every grid.
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (!event.repeat) saveSong(event.shiftKey);
+      return;
+    }
+    if (event.target.closest("input, select, textarea")) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === " ") {
       event.preventDefault();

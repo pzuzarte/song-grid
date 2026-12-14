@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song Grid</title>
-<link rel="stylesheet" href="style.css?v=202611261830">
+<link rel="stylesheet" href="style.css?v=202612140700">
 <script>
   // Set before the page draws, so it doesn't flash the other theme.
   try { if ((localStorage.getItem("midi-grids-theme") || localStorage.getItem("song-grid-theme")) === "light") document.documentElement.dataset.theme = "light"; } catch {}
@@ -21,6 +21,9 @@
   <label>Song
     <input id="song-name" type="text" maxlength="40" placeholder="Untitled" spellcheck="false">
   </label>
+  <button id="new-song" type="button" title="Start a new song. If this one has changes that aren't saved, it asks whether to save them first." data-icon="new">New</button>
+  <button id="save" class="primary" type="button" title="Save this song in this browser under its name (Cmd+S). The first time, it asks for a name." data-icon="save">Save</button>
+  <button id="save-new" type="button" title="Save it as a new song with a name you choose, keeping the one it was opened from" data-icon="save-as">Save as&hellip;</button>
   <button id="play" class="primary" type="button" title="Starts the open grids playing the song (Space)" data-icon="auto">Play</button>
   <button id="record" class="record" type="button" aria-pressed="false" title="Records a take: every block that plays, with your jumps and loops, saved in order as a new song when it stops (R)" data-icon="auto">Rec</button>
   <label>BPM
@@ -130,9 +133,6 @@
     <div class="card-head">
       <h2 id="songs-title">Saved songs</h2>
       <div class="spacer"></div>
-      <button id="save" type="button" title="Saves this song in this browser under its name" data-icon="save">Save</button>
-      <button id="save-new" type="button" title="Saves it as a new song, keeping the one it was loaded from" data-icon="save-as">Save as new</button>
-      <button id="new-song" type="button" title="Starts a new song. Unsaved changes are lost." data-icon="new">New</button>
     </div>
     <ul id="song-list" class="song-list"></ul>
     <p id="songs-empty" class="muted">No saved songs yet.</p>
@@ -241,7 +241,7 @@
     <ul>
       <li><b>Export MIDI</b> downloads the arrangement as a MIDI file to open in other music software: a track for each grid, made from the patterns kept with the song, with each part's tempo, transpose, fill and preset, in the Arranger's order. Each block plays once. Patterns that aren't kept are left silent, and the status lists them.</li>
       <li>When you open a song with assets, Song Grid offers to load them into the grids.</li>
-      <li><b>Save</b> keeps the song in this browser under its name, and <b>Save as new</b> keeps a copy. Click a saved song to open it.</li>
+      <li><b>Save</b> (Cmd+S), beside the song's name, keeps the song in this browser under its name, and <b>Save as&hellip;</b> keeps a copy under a new name. <b>New</b> starts an empty song; if this one has changes that aren't saved, it asks first: <b>Save first</b>, <b>Don't save</b> or <b>Cancel</b>. Click a saved song to open it.</li>
       <li>Songs point to pattern numbers in each grid, so changing a grid's pattern changes the song too.</li>
       <li><b>Back up</b> downloads every saved song as a file, and <b>Restore</b> adds songs from one.</li>
     </ul>
@@ -270,7 +270,8 @@
 <script src="song.js?v=202611261900"></script>
 <script src="library-tags.js?v=202611261900"></script>
 <script src="grid-icons.js?v=202611261000"></script>
-<script src="app.js?v=202611261900"></script>
+<script src="new-work.js?v=202612140700"></script>
+<script src="app.js?v=202612140600"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {
