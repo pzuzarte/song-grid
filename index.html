@@ -102,7 +102,7 @@
           <div id="playhead" class="playhead" hidden></div>
         </div>
       </div>
-      <p class="muted hint">Click a part above to add it at the end, or drag it to where it should go. Drag a block to move it, Alt-drag to copy it, and double-click it to edit its part. Changes made while playing are heard from the next Play.</p>
+      <p class="muted hint">Click a part above to add it at the end, or drag it to where it should go. Drag a block to move it, Alt-drag to copy it, and double-click it to edit its part. While the song plays, a change to what a grid plays is heard from the next bar, and changes to the blocks from the next Play.</p>
       <div class="upcoming-wrap">
         <h3 id="upcoming-title">Playing</h3>
         <div class="table-wrap">
@@ -195,7 +195,7 @@
       <li>Drag a block to move it. Hold Alt (Option) as you drop it to copy it instead.</li>
       <li>Click a block to pick it. <b>Duplicate</b>, or D, adds a copy after it, and <b>Delete</b>, or the Delete key, removes it. The part stays on the Parts tab. &larr; and &rarr; pick the block before or after. Double-click a block to edit its part.</li>
       <li><b>&minus;</b> and <b>+</b> zoom out and in, and <b>Fit</b> shows the whole song. The &minus;, + and 0 keys do the same, and so does Ctrl or Cmd with the scroll wheel, or a pinch.</li>
-      <li>Under the arranger, <b>Playing</b> shows what each grid plays in the block playing and the next two, as the song will go, with its loops and what's up next. Before Play it shows how the song starts, or how it goes on from the block picked. Each box is a menu: choose the pattern the grid plays there, or <b>None</b> for silence. It changes the block's part, so every block of that part changes too. A change made while the song plays is heard from the next Play.</li>
+      <li>Under the arranger, <b>Playing</b> shows what each grid plays in the block playing and the next two, as the song will go, with its loops and what's up next. Before Play it shows how the song starts, or how it goes on from the block picked. Each box is a menu: choose the pattern the grid plays there, or <b>None</b> for silence. It changes the block's part, so every block of that part changes too. A change made while the song plays is heard from the next bar, in grids loaded since this change. A change that moves blocks or tempos is heard from the next Play.</li>
       <li>While the song plays, a line shows where it is. <b>Play next</b> plays the block picked when the one playing finishes.</li>
       <li>Songs made before the Arranger play their parts once each, in order, as they did.</li>
     </ul>
@@ -267,12 +267,12 @@
   </div>
 </dialog>
 
-<script src="sync.js?v=202611240021"></script>
+<script src="sync.js?v=202612150000"></script>
 <script src="song.js?v=202612141700"></script>
 <script src="library-tags.js?v=202611261900"></script>
 <script src="grid-icons.js?v=202611261000"></script>
 <script src="new-work.js?v=202612140700"></script>
-<script src="app.js?v=202612142300"></script>
+<script src="app.js?v=202612150000"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {

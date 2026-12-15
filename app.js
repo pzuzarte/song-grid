@@ -98,6 +98,29 @@ function change(edit) {
   edit(song);
   save();
   render();
+  sendLiveChanges();
+}
+
+/* While the song plays, a change to what the grids play (a pattern, None, a fill,
+   transpose or preset) reaches them on the next bar, as long as the song's blocks keep their
+   lengths and tempos. Other changes are heard from the next Play. */
+function sendLiveChanges() {
+  if (!playback.on) return;
+  const played = Song.expand(JSON.parse(JSON.stringify(song)));
+  const shape = (target) => JSON.stringify([Song.bounds(target), target.sections.map((item) => item.bpm)]);
+  if (shape(played) !== shape(playback.played)) {
+    if (!playback.shapeWarned) setStatus("That change is heard from the next Play, as it changes the song's blocks or tempo.");
+    playback.shapeWarned = true;
+    return;
+  }
+  const { parts } = Song.plan(song, { mutes: effectiveMutes() });
+  const key = JSON.stringify(parts);
+  if (key === playback.partsKey) return;
+  playback.partsKey = key;
+  playback.played = played;
+  sendMove({ atBar: nextSafeBar(), parts });
+  setStatus("The grids play the change from the next bar.");
+  renderUpcoming(true);
 }
 
 // TD-3 Grid keeps its patterns in its library, in this browser, which this page shares.
@@ -870,7 +893,7 @@ function renderUpcoming(force = false) {
         const ref = (part || item).patterns[instrument.name];
         if (part) {
           const select = patternSelect(part, instrument);
-          select.title = `What ${instrument.label} plays in every "${part.name}" block, or None for silence${playback.on ? ". A change is heard from the next Play" : ""}`;
+          select.title = `What ${instrument.label} plays in every "${part.name}" block, or None for silence${playback.on ? ". A change is heard from the next bar" : ""}`;
           cell.append(select);
         } else {
           cell.append(Object.assign(document.createElement("span"), { textContent: patternName(instrument, ref) }));
@@ -1242,7 +1265,7 @@ async function startPlaying() {
   const tempos = new Map(played.sections.some((item) => item.bpm !== null)
     ? bounds.map((range, index) => [range.start, played.sections[index].bpm ?? song.bpm]) : []);
   Object.assign(playback, {
-    on: true, anchorTime: at, anchorPulse: 0, bpm, queued: null, starts, tempos,
+    on: true, anchorTime: at, anchorPulse: 0, bpm, queued: null, starts, tempos, partsKey: JSON.stringify(plan.parts), shapeWarned: false,
     played, sim: Sync.songStart({ bars: plan.bars, loop: plan.loop, loops: plan.loops }),
   });
   if (take.on) take.sections = [0];
