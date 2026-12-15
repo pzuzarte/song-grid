@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Song Grid</title>
-<link rel="stylesheet" href="style.css?v=202612140700">
+<link rel="stylesheet" href="style.css?v=202612141800">
 <script>
   // Set before the page draws, so it doesn't flash the other theme.
   try { if ((localStorage.getItem("midi-grids-theme") || localStorage.getItem("song-grid-theme")) === "light") document.documentElement.dataset.theme = "light"; } catch {}
@@ -76,7 +76,7 @@
         <table id="table" class="song-table"></table>
       </div>
       <ul id="warnings" class="warnings" hidden></ul>
-      <p class="muted hint">Each column is a part, such as an intro, verse or chorus. Choose its length in bars, and the pattern each grid plays in it, or Off. Every grid starts its pattern from the first step at the start of each part. The colour dot picks the colour of its blocks in the Arranger, where you put the parts in the order they play.</p>
+      <p class="muted hint">Each column is a part, such as an intro, verse or chorus. Choose its length in bars, and the pattern each grid plays in it, or None. Every grid starts its pattern from the first step at the start of each part. The colour dot picks the colour of its blocks in the Arranger, where you put the parts in the order they play.</p>
     </div>
 
     <div id="view-arranger" class="view" role="tabpanel" aria-labelledby="tab-arranger" hidden>
@@ -179,7 +179,7 @@
       <li>A song is made of <b>parts</b>, such as Intro, Verse or Chorus, and the <b>Arranger</b> puts them in the order they play. Switch between the two with the tabs, or Tab.</li>
       <li>On the <b>Parts</b> tab each column is a part. Click its name to change it, and its colour dot to change the colour of its blocks in the Arranger. A part that isn't in the Arranger yet has its name in grey.</li>
       <li><b>Bars</b> sets how long the part lasts.</li>
-      <li>Each row is a grid. Choose the pattern it plays in that part, from the patterns kept in the song's <b>Assets</b>, by name, or <b>Off</b> for silence. Add patterns to the assets first, from the grid or from files. A pattern number the song plays with nothing kept for it shows as "(not in Assets)". A pattern shorter than its part repeats, and a longer one is cut at the part's end.</li>
+      <li>Each row is a grid. Choose the pattern it plays in that part, from the patterns kept in the song's <b>Assets</b>, by name, or <b>None</b> for silence. Add patterns to the assets first, from the grid or from files. A pattern number the song plays with nothing kept for it shows as "(not in Assets)". A pattern shorter than its part repeats, and a longer one is cut at the part's end.</li>
       <li>TD-3 Grid edits one pattern at a time, so its row offers <b>Grid pattern</b>, whatever is in TD-3 Grid when the song plays, and the patterns saved in its library, by name. A library pattern plays without changing the grid. Its library is kept in its library folder, so every pattern saved there is listed.</li>
       <li>Bars are counted in 4/4. An MPC sequence in another time signature still restarts at each part.</li>
       <li>Every grid starts its pattern from the first step at the start of each part, so they stay together even when their patterns are different lengths.</li>
@@ -195,7 +195,7 @@
       <li>Drag a block to move it. Hold Alt (Option) as you drop it to copy it instead.</li>
       <li>Click a block to pick it. <b>Duplicate</b>, or D, adds a copy after it, and <b>Delete</b>, or the Delete key, removes it. The part stays on the Parts tab. &larr; and &rarr; pick the block before or after. Double-click a block to edit its part.</li>
       <li><b>&minus;</b> and <b>+</b> zoom out and in, and <b>Fit</b> shows the whole song. The &minus;, + and 0 keys do the same, and so does Ctrl or Cmd with the scroll wheel, or a pinch.</li>
-      <li>Under the arranger, <b>Playing</b> shows what each grid plays in the block playing and the next two, as the song will go, with its loops and what's up next. Before Play it shows how the song starts, or how it goes on from the block picked.</li>
+      <li>Under the arranger, <b>Playing</b> shows what each grid plays in the block playing and the next two, as the song will go, with its loops and what's up next. Before Play it shows how the song starts, or how it goes on from the block picked. Each box is a menu: choose the pattern the grid plays there, or <b>None</b> for silence. It changes the block's part, so every block of that part changes too. A change made while the song plays is heard from the next Play.</li>
       <li>While the song plays, a line shows where it is. <b>Play next</b> plays the block picked when the one playing finishes.</li>
       <li>Songs made before the Arranger play their parts once each, in order, as they did.</li>
     </ul>
@@ -272,7 +272,7 @@
 <script src="library-tags.js?v=202611261900"></script>
 <script src="grid-icons.js?v=202611261000"></script>
 <script src="new-work.js?v=202612140700"></script>
-<script src="app.js?v=202612141700"></script>
+<script src="app.js?v=202612141800"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {

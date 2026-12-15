@@ -129,18 +129,18 @@ function patternSelect(item, instrument) {
   const value = item.patterns[name];
   if (instrument.library) {
     const saved = td3Library();
-    select.append(new Option("Off", ""), new Option("Grid pattern", Song.GRID),
+    select.append(new Option("None", ""), new Option("Grid pattern", Song.GRID),
       ...saved.map((entry) => new Option(entry.name, entry.id)));
     if (value && value !== Song.GRID && !saved.some((entry) => entry.id === value)) {
       select.append(new Option("(not in the library)", value));
     }
   } else {
-    select.append(new Option("Off", ""), ...assetOptions(instrument, value));
+    select.append(new Option("None", ""), ...assetOptions(instrument, value));
   }
   select.value = value === null ? "" : String(value);
   select.classList.toggle("off", value === null);
   select.setAttribute("aria-label", `${name} in ${item.name}`);
-  select.title = instrument.library ? "The pattern in TD-3 Grid, or one from its library, or Off" : "";
+  select.title = instrument.library ? "The pattern in TD-3 Grid, or one from its library, or None for silence" : "";
   select.onchange = () => change(() => {
     if (select.value === "") item.patterns[name] = null;
     else item.patterns[name] = instrument.library ? select.value : Number(select.value);
@@ -848,8 +848,16 @@ function renderUpcoming(force = false) {
     for (const { item } of items) {
       const cell = document.createElement("td");
       if (item) {
-        const ref = item.patterns[instrument.name];
-        cell.append(Object.assign(document.createElement("span"), { textContent: patternName(instrument, ref) }));
+        // Chooses what the grid plays in the block's part, every block of it, or None.
+        const part = song.sections.find((entry) => entry.id === (item.part || item.id));
+        const ref = (part || item).patterns[instrument.name];
+        if (part) {
+          const select = patternSelect(part, instrument);
+          select.title = `What ${instrument.label} plays in every "${part.name}" block, or None for silence${playback.on ? ". A change is heard from the next Play" : ""}`;
+          cell.append(select);
+        } else {
+          cell.append(Object.assign(document.createElement("span"), { textContent: patternName(instrument, ref) }));
+        }
         cell.classList.toggle("off", ref === null);
         if (item.bars > 1 && instrument.name in item.fills) {
           cell.append(Object.assign(document.createElement("small"), { textContent: `Fill: ${patternName(instrument, item.fills[instrument.name])}` }));

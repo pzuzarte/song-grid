@@ -280,6 +280,8 @@ header.bar { gap: 6px 10px; }
 .upcoming td { min-width: 150px; padding: 6px 10px; border-radius: 6px; background: var(--cell); font-size: 13px; vertical-align: top; }
 .upcoming td small { display: block; color: var(--muted); font-size: 11px; }
 .upcoming td.off { color: var(--faint); }
+.upcoming td select { width: 100%; margin: -3px 0; font: inherit; }
+.upcoming td.off select { color: var(--faint); }
 .upcoming.on td:nth-child(2) { box-shadow: inset 0 0 0 2px var(--accent); }
 .upcoming tr.closed th { color: var(--faint); }
 .upcoming tr.silenced td { opacity: 0.45; }
