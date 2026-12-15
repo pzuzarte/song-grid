@@ -1159,8 +1159,16 @@ function countIn(at, bpm) {
    its editor. starting holds the requests while it waits. */
 let starting = null;
 
+/* The sound each grid said it put in as a song started, so it's sent only the first time:
+   a restart, or the next song with the same sound, starts at once. A grid that leaves, or
+   is reloaded, is sent it again. Load in Assets always sends it. */
+const sentSounds = new Map();
+const soundKey = (sound) => JSON.stringify(sound?.data ?? null);
+const needsSound = (item) => item.startSound && peers.includes(item.name) && Song.mainSound(song.assets[item.name])
+  && sentSounds.get(item.name) !== soundKey(Song.mainSound(song.assets[item.name]));
+
 function sendStartSounds() {
-  const targets = Song.INSTRUMENTS.filter((item) => item.startSound && peers.includes(item.name) && Song.mainSound(song.assets[item.name]));
+  const targets = Song.INSTRUMENTS.filter(needsSound);
   if (!targets.length) return Promise.resolve([]);
   return new Promise((resolve) => {
     const requests = new Map();
@@ -1168,6 +1176,9 @@ function sendStartSounds() {
     const finish = () => {
       clearTimeout(timer);
       starting = null;
+      for (const item of targets) {
+        if (results.get(item.name)?.ok) sentSounds.set(item.name, soundKey(Song.mainSound(song.assets[item.name])));
+      }
       resolve(targets.map((item) => ({ name: item.name, result: results.get(item.name) || null })));
     };
     const timer = setTimeout(finish, LOAD_WAIT_MS);
@@ -1209,7 +1220,7 @@ async function startPlaying() {
     return;
   }
   let problems = "";
-  if (Song.INSTRUMENTS.some((item) => item.startSound && peers.includes(item.name) && Song.mainSound(song.assets[item.name]))) {
+  if (Song.INSTRUMENTS.some(needsSound)) {
     setStatus("Sending the song's sounds before it starts...");
     problems = startSoundProblems(await sendStartSounds());
     if (playback.on) return;
@@ -1313,6 +1324,7 @@ function retime(bpm, time = performance.now()) {
 
 function renderPeers(names) {
   peers = names;
+  for (const name of [...sentSounds.keys()]) if (!names.includes(name)) sentSounds.delete(name);
   const pill = $("peers");
   pill.textContent = names.length ? `Linked: ${names.join(", ")}` : "Not linked";
   pill.className = `pill ${names.length ? "ok" : ""}`;
@@ -1405,11 +1417,12 @@ function loadInto(names, only = null) {
     return;
   }
   clearTimeout(loading?.timer);
-  loading = { requests: new Map(), results: new Map() };
+  loading = { requests: new Map(), results: new Map(), sounds: new Map() };
   for (const name of targets) {
     const { patterns, sound } = only || { patterns: song.assets[name].patterns, sound: Song.mainSound(song.assets[name]) };
     const request = link.sendAssets(name, { patterns, sound });
     if (request) loading.requests.set(request, name);
+    if (request && sound) loading.sounds.set(name, sound);
   }
   if (!loading.requests.size) {
     loading = null;
@@ -1440,6 +1453,8 @@ function finishLoading() {
   const problems = asked.filter((name) => loading.results.has(name) && !loading.results.get(name).ok)
     .map((name) => `${labelOf(name)}: ${loading.results.get(name).message}`);
   const silent = asked.filter((name) => !loading.results.has(name));
+  // A sound put in here needn't be sent again when the song starts.
+  for (const name of done) if (loading.sounds.has(name)) sentSounds.set(name, soundKey(loading.sounds.get(name)));
   loading = null;
   renderAssets();
   const parts = [];
@@ -1676,7 +1691,23 @@ function notLinked(instrument) {
   setStatus(`${instrument.name} isn't linked. Open it (click "Not linked" under ${instrument.label} in the arrangement), or go to its tab if it's open, and tick Sync at its top. Then click Add again.`, true);
 }
 
+/* A Bass Station sound that came with a pattern was named after the pattern, before
+   patterns kept their sound's own name. Its patch holds the name, in its last 16 bytes. */
+function bassPatchName(patch) {
+  if (!Array.isArray(patch) || patch.length !== 154) return "";
+  const bytes = patch.slice(137, 153);
+  return bytes.every((byte) => byte >= 0x20 && byte <= 0x7E) ? String.fromCharCode(...bytes).trim() : "";
+}
+
+function nameSoundsFromPatches() {
+  for (const sound of song.assets["Bass Station Grid"]?.sounds || []) {
+    const own = sound.id.startsWith("pattern:") && sound.label === sound.id.slice(8) ? bassPatchName(sound.data?.patch) : "";
+    if (own) sound.label = own;
+  }
+}
+
 function renderAssets() {
+  nameSoundsFromPatches();
   const busy = Boolean(collecting || loading);
   $("collect-all").disabled = busy;
   $("load-all").disabled = busy || !Song.INSTRUMENTS.some(({ name }) => peers.includes(name) && hasAssets(name));

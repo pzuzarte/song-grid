@@ -222,7 +222,7 @@
       <li><b>Add</b>, beside a grid, lists what it has: the patterns in it now, the patterns saved in its library, and sounds. Tick the ones this song needs, choose a sound if you want one, and press <b>Add to song</b>. Search, <b>&#9733; Favourites</b> and the tag buttons narrow a long library: they show the favourites and tags you gave things in each grid's library, and you can pick several tags at once.</li>
       <li>What each offers: S-1 Grid, its patterns and the patches in its library, as patterns and as sounds. Protein Grid and Bass Station Grid, their patterns, the patterns saved in their library folder, and the sounds in their sound library. MPC Grid, the sequences in the open project. TD-3 Grid, its grid pattern and its library. A grid needs its library folder open to list it: Choose library folder, or Allow library folder, is beside Save in each grid.</li>
       <li>A song keeps one sound for each grid: the one you pick replaces the one it had. A Bass Station or Protein pattern saved with a sound brings it along, when you add it from the library or with Add file&hellip;, if the song has no sound for that grid yet and you didn't pick one. Collect all keeps the song's sound if the grid's sound can't be read. Protein Grid reads only the settings you've mapped from a sound, so click Teach reading on its Synth tab once first. The TD-3 and the MPC have no sound to keep: the TD-3's is set by its knobs, and the MPC's samples stay in its project.</li>
-      <li>The song's Bass Station and Protein sounds are sent each time you press <b>Play</b>, before the first note, so the song always starts with them. Play waits a few seconds at most for them: a Bass Station sound that's stored in one of its patches is chosen at once, and any other goes through its editor, which takes a little longer.</li>
+      <li>The song's Bass Station and Protein sounds are sent the first time you press <b>Play</b>, before the first note. After that, Play starts at once, until the song's sound changes or the grid is reloaded. <b>Load</b> beside a grid in Assets sends it again, if you've changed the sound on the synth. Play waits a few seconds at most for them: a Bass Station sound that's stored in one of its patches is chosen at once, and any other goes through its editor, which takes a little longer.</li>
       <li>Each pattern kept goes in a pattern number, shown beside it. One from a grid keeps its own. One from a library goes in the first number the arrangement plays that has nothing kept for it, or else the first free one. Choose another number to move it, which swaps it with the pattern there.</li>
       <li><b>Collect all</b> copies everything in every linked grid at once: each pattern with notes or knob movements, and the sound in its controls, or the one the Bass Station is playing. It replaces what was kept from each grid before.</li>
       <li>Patterns the arrangement plays are marked <b>Used</b>. Remove anything the song doesn't need with &times;.</li>
@@ -272,7 +272,7 @@
 <script src="library-tags.js?v=202611261900"></script>
 <script src="grid-icons.js?v=202611261000"></script>
 <script src="new-work.js?v=202612140700"></script>
-<script src="app.js?v=202612142100"></script>
+<script src="app.js?v=202612142300"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {
