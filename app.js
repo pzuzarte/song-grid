@@ -831,8 +831,18 @@ let upcomingKey = "";
 
 function renderUpcoming(force = false) {
   const { title, items } = upcomingBlocks();
-  const key = JSON.stringify([title, items.map((entry) => [entry.item?.id, entry.label]), effectiveMutes(), peers]);
-  if (!force && key === upcomingKey) return;
+  // The bar count in "Now, bar 3 of 4" changes every bar, so it's put in place, and the
+  // table is only built again when the blocks shown change. Rebuilding it would close a
+  // menu that's open, so a menu in use keeps it until it's left.
+  const key = JSON.stringify([title, items.map((entry) => [entry.item?.id, entry.label.startsWith("Now") ? "Now" : entry.label]), effectiveMutes(), peers]);
+  const table = $("upcoming");
+  const inUse = table.contains(document.activeElement) && document.activeElement.tagName === "SELECT";
+  if (!force && (key === upcomingKey || inUse)) {
+    table.querySelectorAll("th.upcoming-head small").forEach((label, index) => {
+      if (items[index] && label.textContent !== items[index].label) label.textContent = items[index].label;
+    });
+    return;
+  }
   upcomingKey = key;
   $("upcoming-title").textContent = title;
   const head = document.createElement("tr");
