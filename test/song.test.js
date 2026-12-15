@@ -125,7 +125,7 @@ test("patterns picked from a library go where the arrangement needs them", () =>
   const pattern = (id, ref = null) => ({ id, ref, label: id, length: "1 bar", notes: 1, data: { bars: 1, notes: [] } });
   // A pattern from slot 7 keeps its number. Library ones fill 3, then the first free.
   let result = Song.addAssets(song, "S-1 Grid", { patterns: [pattern("slot:7", 7), pattern("patch:Acid"), pattern("patch:Bell")] }, "t1");
-  assert.deepEqual(result, { added: 3, full: 0 });
+  assert.deepEqual(result, { added: 3, full: 0, fromPattern: null });
   assert.deepEqual(song.assets["S-1 Grid"].patterns.map((item) => [item.id, item.ref]), [["patch:Bell", 0], ["patch:Acid", 3], ["slot:7", 7]]);
   // Picking one again keeps it where it is. A pattern for a number already used replaces it.
   Song.addAssets(song, "S-1 Grid", { patterns: [pattern("patch:Acid"), pattern("slot:0", 0)], sound: { label: "Warm", data: { values: { 74: 9 } } } }, "t2");
@@ -138,7 +138,7 @@ test("patterns picked from a library go where the arrangement needs them", () =>
   // Once every number holds a pattern, more don't fit.
   const many = Array.from({ length: 16 }, (_, index) => pattern(`p${index}`));
   result = Song.addAssets(song, "S-1 Grid", { patterns: many });
-  assert.deepEqual(result, { added: 13, full: 3 });
+  assert.deepEqual(result, { added: 13, full: 3, fromPattern: null });
   // TD-3 Grid's library patterns keep their ids as refs.
   Song.addAssets(song, "TD-3 Grid", { patterns: [{ ...pattern("td3:p1", "p1") }] });
   assert.deepEqual(song.assets["TD-3 Grid"].patterns.map((item) => item.ref), ["p1"]);
@@ -268,20 +268,27 @@ test("the arrangement plays parts in its own order, any number of times", () => 
   assert.equal(Song.cleanSong({ ...JSON.parse(JSON.stringify(song)), order: [] }).order.length, 0, "an empty arrangement stays empty");
 });
 
-test("Bass Station and Protein keep several sounds, and the others one", () => {
+test("each grid keeps one sound for a song, and a pattern can bring its own", () => {
   const song = Song.cleanSong({});
   const sound = (label) => ({ id: `lib:${label}`, label, data: { values: { 1: label.length } } });
   Song.addAssets(song, "Bass Station Grid", { sounds: [sound("Sub"), sound("Wobble")] });
   Song.addAssets(song, "Bass Station Grid", { sound: sound("Pluck") });
-  Song.addAssets(song, "Bass Station Grid", { sounds: [{ ...sound("Sub"), data: { values: { 1: 99 } } }] });
-  const kept = song.assets["Bass Station Grid"];
-  assert.deepEqual(kept.sounds.map((item) => item.label), ["Sub", "Wobble", "Pluck"], "one with the same name is replaced where it was");
-  assert.equal(kept.sounds[0].data.values[1], 99);
-  assert.equal(Song.mainSound(kept).label, "Sub");
-  Song.makeMainSound(song, "Bass Station Grid", kept.sounds[2].id);
-  assert.deepEqual(song.assets["Bass Station Grid"].sounds.map((item) => item.label), ["Pluck", "Sub", "Wobble"]);
-  Song.addAssets(song, "S-1 Grid", { sounds: [sound("A"), sound("B")] });
-  assert.deepEqual(song.assets["S-1 Grid"].sounds.map((item) => item.label), ["B"]);
-  const again = Song.cleanSong(JSON.parse(JSON.stringify(song)));
-  assert.deepEqual(again.assets["Bass Station Grid"].sounds.map((item) => item.label), ["Pluck", "Sub", "Wobble"]);
+  assert.deepEqual(song.assets["Bass Station Grid"].sounds.map((item) => item.label), ["Pluck"], "the one picked last replaces it");
+  Song.addAssets(song, "Bass Station Grid", { patterns: [] });
+  assert.equal(Song.mainSound(song.assets["Bass Station Grid"]).label, "Pluck", "adding no sound keeps it");
+  // A pattern saved with a sound brings it, if the song has none for the grid.
+  const pattern = (label, withSound) => ({ id: `file:${label}`, ref: null, label, length: "2 bars", notes: 1, data: { bars: 2, notes: [] }, ...(withSound ? { sound: sound(withSound) } : {}) });
+  let result = Song.addAssets(song, "Protein Grid", { patterns: [pattern("Verse"), pattern("Hook", "Hook pad"), pattern("Drop", "Drop pad")] });
+  assert.equal(result.fromPattern.label, "Hook pad");
+  assert.deepEqual(song.assets["Protein Grid"].sounds.map((item) => item.label), ["Hook pad"]);
+  assert.ok(song.assets["Protein Grid"].patterns.every((item) => !("sound" in item)), "patterns don't keep a copy of it");
+  result = Song.addAssets(song, "Protein Grid", { patterns: [pattern("Drop", "Drop pad")] });
+  assert.equal(result.fromPattern, null, "a song that has a sound keeps it");
+  result = Song.addAssets(song, "Protein Grid", { patterns: [pattern("Drop", "Drop pad")], sound: sound("Picked") });
+  assert.equal(result.fromPattern, null);
+  assert.equal(Song.mainSound(song.assets["Protein Grid"]).label, "Picked", "a sound picked wins over a pattern's");
+  // Songs saved when a grid could keep several keep the first, the one Load sent.
+  const old = Song.cleanSong({ assets: { "Bass Station Grid": { patterns: [], sounds: [sound("Main"), sound("Other")] } } });
+  assert.deepEqual(old.assets["Bass Station Grid"].sounds.map((item) => item.label), ["Main"]);
+  assert.ok(Song.INSTRUMENTS.filter((item) => item.startSound).map((item) => item.label).join() === "Protein,Bass Station");
 });
