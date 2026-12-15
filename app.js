@@ -109,6 +109,18 @@ function td3Library() {
 // The patterns kept in the song's assets for a grid, as menu choices: their names, by the
 // pattern number each goes in. A number the arrangement uses with nothing kept for it
 // shows as such, so older songs still show what they play.
+// TD-3 Grid's are by library id, and its Grid pattern is always a choice, as it's one
+// pattern however big its library grows.
+function td3Options(value, prefix = "") {
+  const kept = (song.assets["TD-3 Grid"]?.patterns || []).filter((entry) => entry.ref !== Song.GRID);
+  const options = [new Option(`${prefix}Grid pattern`, Song.GRID), ...kept.map((entry) => new Option(`${prefix}${entry.label}`, String(entry.ref)))];
+  if (typeof value === "string" && value !== Song.GRID && !kept.some((entry) => entry.ref === value)) {
+    const name = td3Library().find((entry) => entry.id === value)?.name;
+    options.push(new Option(`${prefix}${name || "A pattern"} (not in Assets)`, value));
+  }
+  return options;
+}
+
 function assetOptions(instrument, value, prefix = "") {
   const kept = song.assets[instrument.name]?.patterns || [];
   const options = kept.map((entry) => new Option(`${prefix}${entry.label}`, String(entry.ref)));
@@ -128,19 +140,14 @@ function patternSelect(item, instrument) {
   const select = document.createElement("select");
   const value = item.patterns[name];
   if (instrument.library) {
-    const saved = td3Library();
-    select.append(new Option("None", ""), new Option("Grid pattern", Song.GRID),
-      ...saved.map((entry) => new Option(entry.name, entry.id)));
-    if (value && value !== Song.GRID && !saved.some((entry) => entry.id === value)) {
-      select.append(new Option("(not in the library)", value));
-    }
+    select.append(new Option("None", ""), ...td3Options(value));
   } else {
     select.append(new Option("None", ""), ...assetOptions(instrument, value));
   }
   select.value = value === null ? "" : String(value);
   select.classList.toggle("off", value === null);
   select.setAttribute("aria-label", `${name} in ${item.name}`);
-  select.title = instrument.library ? "The pattern in TD-3 Grid, or one from its library, or None for silence" : "";
+  select.title = instrument.library ? "The pattern in TD-3 Grid, or one of the TD-3 patterns kept in the song's Assets, or None for silence" : "";
   select.onchange = () => change(() => {
     if (select.value === "") item.patterns[name] = null;
     else item.patterns[name] = instrument.library ? select.value : Number(select.value);
@@ -155,7 +162,7 @@ function fillSelect(item, instrument) {
   select.className = "fill-select";
   select.append(new Option("No fill", "none"), new Option("Fill: Off", "off"));
   if (instrument.library) {
-    select.append(new Option("Fill: Grid pattern", Song.GRID), ...td3Library().map((entry) => new Option(`Fill: ${entry.name}`, entry.id)));
+    select.append(...td3Options(item.fills[name], "Fill: "));
   } else {
     select.append(...assetOptions(instrument, item.fills[name], "Fill: ").filter((option) => option.value !== "hint"));
   }
