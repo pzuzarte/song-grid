@@ -1356,6 +1356,7 @@ function renderPeers(names) {
   pill.className = `pill ${names.length ? "ok" : ""}`;
   pill.title = names.length ? "These grids follow the song." : "Open the grids in this browser, with Sync ticked.";
   render();
+  if (picker?.waiting && names.includes(picker.name)) askCatalog(picker.name);
 }
 
 // Song Grid is always linked, as playing the grids is all it does.
@@ -1547,12 +1548,23 @@ async function addFiles(name) {
 let picker = null;
 const PICKER_SHOWN = 300; // Rows shown per list; searching narrows a long library.
 
+/* Add always opens the picker. If the grid isn't linked, it says so there, and fills in
+   once the grid is linked (waiting). */
 async function openPicker(name) {
-  picker = { name, catalog: null, error: "", filter: LibraryTags.filter(), ticked: new Set(), sound: "", busy: false };
+  picker = { name, catalog: null, error: "", filter: LibraryTags.filter(), ticked: new Set(), sound: "", busy: false, waiting: !peers.includes(name) };
   $("picker-title").textContent = `Add from ${labelOf(name)}`;
   $("picker-search").value = "";
   renderPicker();
-  $("picker").showModal();
+  if (!$("picker").open) $("picker").showModal();
+  if (picker.waiting) return;
+  await askCatalog(name);
+}
+
+async function askCatalog(name) {
+  if (picker?.name !== name) return;
+  picker.waiting = false;
+  picker.error = "";
+  renderPicker();
   try {
     const catalog = await link.ask(name, "catalog");
     if (picker?.name !== name) return;
@@ -1605,6 +1617,16 @@ function pickerRow(item, type, kept) {
 function renderPicker() {
   const body = $("picker-body");
   if (!picker) return;
+  if (picker.waiting) {
+    const instrument = Song.INSTRUMENTS.find((item) => item.name === picker.name);
+    const text = Object.assign(document.createElement("p"), { textContent: `${picker.name} isn't linked to this song. Go to its tab, or open it, and tick Sync at its top. Each visit to a grid starts with Sync off. This fills in as soon as it's linked.` });
+    const go = Object.assign(document.createElement("a"), { href: instrument?.url || "#", target: "_blank", rel: "noopener", textContent: `Open ${picker.name}` });
+    const line = document.createElement("p");
+    line.append(go);
+    body.replaceChildren(text, line);
+    renderPickerCount();
+    return;
+  }
   if (picker.error || !picker.catalog) {
     const text = picker.error || `Asking ${picker.name} what it has...`;
     body.replaceChildren(Object.assign(document.createElement("p"), { className: picker.error ? "muted error-text" : "muted", textContent: text }));
@@ -1639,7 +1661,7 @@ function renderPicker() {
   group(instrument?.library ? "In the grid now" : `In the grid now, by ${instrument?.word ? "sequence" : "pattern"} number`, catalog.grid, "checkbox", `No ${word} with notes in it.`);
   if (catalog.patterns.length || !instrument?.word) group(instrument?.library ? "In its library" : "Saved in its library", catalog.patterns, "checkbox", catalog.note ? "Its library isn't open." : "No saved patterns.");
   if (catalog.sounds.length || !(instrument?.library || instrument?.word)) {
-    if (instrument?.project) group("Project for this song, opened as it starts. Picking one brings all its sequences", catalog.sounds, "radio", "No projects to pick from.");
+    if (instrument?.project) group("Project for this song, opened as it starts. Picking one brings all its sequences", catalog.sounds, "radio", `No projects to pick from. If ${picker.name} has some, refresh its tab to load the latest version.`);
     else group(instrument?.startSound ? "Sound for this song, sent as it starts" : "Sound for this song", catalog.sounds, "radio", catalog.note ? "Its library isn't open." : "No sounds to pick from.");
   }
   if (catalog.note) parts.push(Object.assign(document.createElement("p"), { className: "muted", textContent: catalog.note }));
@@ -1753,7 +1775,7 @@ function renderAssets() {
     const open = peers.includes(instrument.name);
     // Add stays clickable when the grid isn't linked, to say what to do.
     const button = toolButton("Add", open ? `Pick ${instrument.project ? "a project, or sequences," : `patterns${instrument.library || instrument.word ? "" : " and a sound"}`} from ${instrument.name} and its library to keep with this song` : `Open ${instrument.name}, with Sync ticked, to pick from it`,
-      () => (open ? openPicker(instrument.name) : notLinked(instrument)), busy);
+      () => openPicker(instrument.name), busy);
     const load = toolButton("Load", !hasAssets(instrument.name) ? "Nothing is kept from this grid yet"
       : open ? `Put this song's ${instrument.label} patterns${kept.sounds.length ? ` and ${soundWord(instrument.name)}` : ""} back into ${instrument.name}` : `Open ${instrument.name}, with Sync ticked, to put them back into it`,
     () => loadInto([instrument.name]), !open || !hasAssets(instrument.name) || busy);
