@@ -290,5 +290,22 @@ test("each grid keeps one sound for a song, and a pattern can bring its own", ()
   // Songs saved when a grid could keep several keep the first, the one Load sent.
   const old = Song.cleanSong({ assets: { "Bass Station Grid": { patterns: [], sounds: [sound("Main"), sound("Other")] } } });
   assert.deepEqual(old.assets["Bass Station Grid"].sounds.map((item) => item.label), ["Main"]);
-  assert.ok(Song.INSTRUMENTS.filter((item) => item.startSound).map((item) => item.label).join() === "Protein,Bass Station");
+  assert.ok(Song.INSTRUMENTS.filter((item) => item.startSound).map((item) => item.label).join() === "Protein,Bass Station,MPC");
+});
+
+test("an MPC project brings its sequences, in place of another project's", () => {
+  const song = Song.newSong();
+  const seq = (key, label) => ({ id: `seq:${key}`, ref: key, label, length: "1 bars", notes: 4, data: { notes: [] } });
+  const project = (name) => ({ id: `project:${name}`, label: name, data: { path: `library:${name}`, name } });
+  Song.addAssets(song, "MPC Grid", { patterns: [seq(0, "A"), seq(3, "B")], sound: project("One") });
+  assert.deepEqual(song.assets["MPC Grid"].patterns.map((item) => item.label), ["A", "B"]);
+  assert.equal(Song.mainSound(song.assets["MPC Grid"]).label, "One");
+  // The same project again keeps sequences added by hand.
+  Song.addAssets(song, "MPC Grid", { patterns: [seq(5, "C")] });
+  Song.addAssets(song, "MPC Grid", { patterns: [seq(0, "A")], sound: project("One") });
+  assert.deepEqual(song.assets["MPC Grid"].patterns.map((item) => item.label), ["A", "B", "C"]);
+  // Another project drops the first one's.
+  Song.addAssets(song, "MPC Grid", { patterns: [seq(1, "X")], sound: project("Two") });
+  assert.deepEqual(song.assets["MPC Grid"].patterns.map((item) => item.label), ["X"]);
+  assert.equal(Song.mainSound(song.assets["MPC Grid"]).label, "Two");
 });

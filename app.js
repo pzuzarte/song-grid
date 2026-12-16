@@ -1182,6 +1182,9 @@ function countIn(at, bpm) {
    its editor. starting holds the requests while it waits. */
 let starting = null;
 
+// What a grid's one kept "sound" is called: MPC Grid keeps a project.
+const soundWord = (name) => (Song.INSTRUMENTS.find((item) => item.name === name)?.project ? "project" : "sound");
+
 /* The sound each grid said it put in as a song started, so it's sent only the first time:
    a restart, or the next song with the same sound, starts at once. A grid that leaves, or
    is reloaded, is sent it again. Load in Assets always sends it. */
@@ -1225,7 +1228,7 @@ function sendStartSounds() {
 function startSoundProblems(sent) {
   return sent.filter(({ result }) => !result?.ok).map(({ name, result }) => (result
     ? `${labelOf(name)}: ${result.message}`
-    : `${labelOf(name)} didn't say its sound was in, so it may start with the sound it had.`)).join(" ");
+    : `${labelOf(name)} didn't say its ${soundWord(name)} was in, so it may start with the ${soundWord(name)} it had.`)).join(" ");
 }
 
 async function startPlaying() {
@@ -1244,7 +1247,7 @@ async function startPlaying() {
   }
   let problems = "";
   if (Song.INSTRUMENTS.some(needsSound)) {
-    setStatus("Sending the song's sounds before it starts...");
+    setStatus("Sending the song's sounds and projects before it starts...");
     problems = startSoundProblems(await sendStartSounds());
     if (playback.on) return;
   }
@@ -1416,7 +1419,7 @@ function assetsReceived(from, assets, request) {
   if (kept && !kept.sounds.length) kept.sounds = (song.assets[from]?.sounds || []).slice(0, 1);
   if (kept) change(() => { song.assets[from] = kept; });
   const label = Song.INSTRUMENTS.find((item) => item.name === from)?.label || from;
-  setStatus(`Collected ${kept?.patterns.length || 0} pattern${kept?.patterns.length === 1 ? "" : "s"}${Song.mainSound(kept) ? " and the sound" : ""} from ${label}.`);
+  setStatus(`Collected ${kept?.patterns.length || 0} pattern${kept?.patterns.length === 1 ? "" : "s"}${Song.mainSound(kept) ? ` and the ${soundWord(from)}` : ""} from ${label}.`);
   if (collecting.answered.size === collecting.asked.size) {
     clearTimeout(collecting.timer);
     collecting = null;
@@ -1621,8 +1624,9 @@ function renderPicker() {
     box.append(Object.assign(document.createElement("h3"), { textContent: title }));
     const main = Song.mainSound(song.assets[picker.name]);
     if (type === "radio") {
-      const meta = instrument?.startSound ? "Leaves the song's sound as it is. A pattern saved with a sound brings it, if the song has none" : "Leaves the song's sound as it is";
-      box.append(pickerRow({ id: "", label: main ? `Keep "${main.label}"` : "No sound", meta }, "radio", false));
+      const meta = instrument?.project ? "Leaves the song's project as it is"
+        : instrument?.startSound ? "Leaves the song's sound as it is. A pattern saved with a sound brings it, if the song has none" : "Leaves the song's sound as it is";
+      box.append(pickerRow({ id: "", label: main ? `Keep "${main.label}"` : `No ${soundWord(picker.name)}`, meta }, "radio", false));
     }
     for (const item of list.slice(0, PICKER_SHOWN)) {
       box.append(pickerRow(item, type, type === "checkbox" ? keptIds.has(item.id) : main?.label === item.label));
@@ -1635,7 +1639,8 @@ function renderPicker() {
   group(instrument?.library ? "In the grid now" : `In the grid now, by ${instrument?.word ? "sequence" : "pattern"} number`, catalog.grid, "checkbox", `No ${word} with notes in it.`);
   if (catalog.patterns.length || !instrument?.word) group(instrument?.library ? "In its library" : "Saved in its library", catalog.patterns, "checkbox", catalog.note ? "Its library isn't open." : "No saved patterns.");
   if (catalog.sounds.length || !(instrument?.library || instrument?.word)) {
-    group(instrument?.startSound ? "Sound for this song, sent as it starts" : "Sound for this song", catalog.sounds, "radio", catalog.note ? "Its library isn't open." : "No sounds to pick from.");
+    if (instrument?.project) group("Project for this song, opened as it starts. Picking one brings all its sequences", catalog.sounds, "radio", "No projects to pick from.");
+    else group(instrument?.startSound ? "Sound for this song, sent as it starts" : "Sound for this song", catalog.sounds, "radio", catalog.note ? "Its library isn't open." : "No sounds to pick from.");
   }
   if (catalog.note) parts.push(Object.assign(document.createElement("p"), { className: "muted", textContent: catalog.note }));
   body.replaceChildren(...parts);
@@ -1647,7 +1652,7 @@ function renderPickerCount() {
   const sounds = picker?.sound ? 1 : 0;
   const parts = [];
   if (count) parts.push(`${count} pattern${count === 1 ? "" : "s"}`);
-  if (sounds) parts.push("a sound");
+  if (sounds) parts.push(`a ${picker ? soundWord(picker.name) : "sound"}`);
   $("picker-count").textContent = !picker?.catalog ? "" : parts.length ? `${parts.join(" and ")} picked` : "Tick what this song needs.";
   $("picker-add").disabled = !picker?.catalog || picker.busy || (!count && !sounds);
 }
@@ -1683,11 +1688,12 @@ async function addPicked() {
 // What Add and Add file say they added, and whether anything went wrong.
 function addedText(name, result, sound) {
   const parts = [];
-  if (result.added) parts.push(`${result.added} pattern${result.added === 1 ? "" : "s"}`);
+  const noun = Song.INSTRUMENTS.find((item) => item.name === name)?.word ? "sequence" : "pattern";
+  if (result.added) parts.push(`${result.added} ${noun}${result.added === 1 ? "" : "s"}`);
   const taken = sound || result.fromPattern;
-  if (taken) parts.push(`the sound "${taken.label}"${sound ? "" : ", saved with the pattern"}`);
+  if (taken) parts.push(`the ${soundWord(name)} "${taken.label}"${sound ? "" : ", saved with the pattern"}`);
   const full = result.full ? ` ${result.full} didn't fit, as every pattern number holds one. Remove some first.` : "";
-  const starts = taken && Song.INSTRUMENTS.find((item) => item.name === name)?.startSound ? ` The sound is sent to ${labelOf(name)} each time the song starts.` : "";
+  const starts = taken && Song.INSTRUMENTS.find((item) => item.name === name)?.startSound ? (soundWord(name) === "project" ? ` ${labelOf(name)} opens the project as the song starts.` : ` The sound is sent to ${labelOf(name)} each time the song starts.`) : "";
   return [parts.length ? `Added ${parts.join(" and ")} from ${labelOf(name)}. Load puts ${result.added + (taken ? 1 : 0) === 1 ? "it" : "them"} into the grid.${starts}${full}` : `Nothing was added from ${labelOf(name)}.${full}`, Boolean(result.full) || !parts.length];
 }
 
@@ -1742,14 +1748,14 @@ function renderAssets() {
     const waiting = loading && [...loading.requests.values()].includes(instrument.name) && !loading.results.has(instrument.name);
     if (collecting?.asked.has(instrument.name) && !collecting.answered.has(instrument.name)) note.textContent = "Collecting...";
     else if (waiting) note.textContent = "Putting back...";
-    else if (kept) note.textContent = `Collected ${shortDate(kept.collected)}: ${kept.patterns.length} pattern${kept.patterns.length === 1 ? "" : "s"}${kept.sounds.length ? ", sound" : ""}`;
+    else if (kept) note.textContent = `Collected ${shortDate(kept.collected)}: ${kept.patterns.length} pattern${kept.patterns.length === 1 ? "" : "s"}${kept.sounds.length ? `, ${soundWord(instrument.name)}` : ""}`;
     else note.textContent = peers.includes(instrument.name) ? "Nothing kept yet" : "Not linked";
     const open = peers.includes(instrument.name);
     // Add stays clickable when the grid isn't linked, to say what to do.
-    const button = toolButton("Add", open ? `Pick patterns${instrument.library || instrument.word ? "" : " and a sound"} from ${instrument.name} and its library to keep with this song` : `Open ${instrument.name}, with Sync ticked, to pick from it`,
+    const button = toolButton("Add", open ? `Pick ${instrument.project ? "a project, or sequences," : `patterns${instrument.library || instrument.word ? "" : " and a sound"}`} from ${instrument.name} and its library to keep with this song` : `Open ${instrument.name}, with Sync ticked, to pick from it`,
       () => (open ? openPicker(instrument.name) : notLinked(instrument)), busy);
     const load = toolButton("Load", !hasAssets(instrument.name) ? "Nothing is kept from this grid yet"
-      : open ? `Put this song's ${instrument.label} patterns${kept.sounds.length ? " and sound" : ""} back into ${instrument.name}` : `Open ${instrument.name}, with Sync ticked, to put them back into it`,
+      : open ? `Put this song's ${instrument.label} patterns${kept.sounds.length ? ` and ${soundWord(instrument.name)}` : ""} back into ${instrument.name}` : `Open ${instrument.name}, with Sync ticked, to put them back into it`,
     () => loadInto([instrument.name]), !open || !hasAssets(instrument.name) || busy);
     head.append(Object.assign(document.createElement("strong"), { textContent: instrument.label }), note, button);
     if (FILE_TYPES[instrument.name]) {
@@ -1793,9 +1799,9 @@ function renderAssets() {
         const row = Object.assign(document.createElement("li"), { className: "sound" });
         const text = Object.assign(document.createElement("span"), { className: "asset-text" });
         text.append(Object.assign(document.createElement("span"), { className: "name", textContent: sound.label, title: sound.label }),
-          Object.assign(document.createElement("span"), { className: "meta", textContent: instrument.startSound ? "Sound, sent as the song starts" : "Sound" }));
+          Object.assign(document.createElement("span"), { className: "meta", textContent: instrument.project ? "Project, opened as the song starts" : instrument.startSound ? "Sound, sent as the song starts" : "Sound" }));
         row.append(text);
-        const send = toolButton("\u2191", loadable ? `Send "${sound.label}" to ${instrument.name} now` : `Open ${instrument.name}, with Sync ticked, to send it`,
+        const send = toolButton("\u2191", loadable ? (instrument.project ? `Open "${sound.label}" in ${instrument.name} now` : `Send "${sound.label}" to ${instrument.name} now`) : `Open ${instrument.name}, with Sync ticked, to send it`,
           () => loadInto([instrument.name], { patterns: [], sound }), !loadable);
         send.className = "load-one";
         send.setAttribute("aria-label", `Load ${sound.label}`);
@@ -1805,7 +1811,7 @@ function renderAssets() {
         row.append(remove);
         list.append(row);
       });
-      if (!kept.patterns.length && !kept.sounds.length) list.append(Object.assign(document.createElement("li"), { className: "meta", textContent: "No patterns or sound." }));
+      if (!kept.patterns.length && !kept.sounds.length) list.append(Object.assign(document.createElement("li"), { className: "meta", textContent: `No patterns or ${soundWord(instrument.name)}.` }));
       group.append(list);
     }
     return group;

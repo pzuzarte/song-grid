@@ -220,7 +220,7 @@
       <li>The <b>Assets</b> panel keeps the patterns and sounds this song uses, with the song, so they're in one place and saved with it, in its backups too.</li>
       <li><b>Add file&hellip;</b>, beside a grid, opens the Mac's Open dialog to choose pattern files on this computer: S-1 patch files, Protein Grid and Bass Station Grid pattern files, or TD-3 .syx files. Choose several at once if you like. The grid reads them as it would its own, so they come with their names, and the Bass Station's and Protein's with their sounds, and they're kept with the song. TD-3 patterns are added to its library too. The grid needs to be open with Sync ticked. It remembers the last folder you used for each grid.</li>
       <li><b>Add</b>, beside a grid, lists what it has: the patterns in it now, the patterns saved in its library, and sounds. Tick the ones this song needs, choose a sound if you want one, and press <b>Add to song</b>. Search, <b>&#9733; Favourites</b> and the tag buttons narrow a long library: they show the favourites and tags you gave things in each grid's library, and you can pick several tags at once.</li>
-      <li>What each offers: S-1 Grid, its patterns and the patches in its library, as patterns and as sounds. Protein Grid and Bass Station Grid, their patterns, the patterns saved in their library folder, and the sounds in their sound library. MPC Grid, the sequences in the open project. TD-3 Grid, its grid pattern and its library. A grid needs its library folder open to list it: Choose library folder, or Allow library folder, is beside Save in each grid.</li>
+      <li>What each offers: S-1 Grid, its patterns and the patches in its library, as patterns and as sounds. Protein Grid and Bass Station Grid, their patterns, the patterns saved in their library folder, and the sounds in their sound library. MPC Grid, its projects, and the sequences in the open project. TD-3 Grid, its grid pattern and its library. A grid needs its library folder open to list it: Choose library folder, or Allow library folder, is beside Save in each grid.</li>
       <li>A song keeps one sound for each grid: the one you pick replaces the one it had. A Bass Station or Protein pattern saved with a sound brings it along, when you add it from the library or with Add file&hellip;, if the song has no sound for that grid yet and you didn't pick one. Collect all keeps the song's sound if the grid's sound can't be read. Protein Grid reads only the settings you've mapped from a sound, so click Teach reading on its Synth tab once first. The TD-3 and the MPC have no sound to keep: the TD-3's is set by its knobs, and the MPC's samples stay in its project.</li>
       <li>The song's Bass Station and Protein sounds are sent the first time you press <b>Play</b>, before the first note. After that, Play starts at once, until the song's sound changes or the grid is reloaded. <b>Load</b> beside a grid in Assets sends it again, if you've changed the sound on the synth. Play waits a few seconds at most for them: a Bass Station sound that's stored in one of its patches is chosen at once, and any other goes through its editor, which takes a little longer.</li>
       <li>Each pattern kept goes in a pattern number, shown beside it. One from a grid keeps its own. One from a library goes in the first number the arrangement plays that has nothing kept for it, or else the first free one. Choose another number to move it, which swaps it with the pattern there.</li>
@@ -228,6 +228,7 @@
       <li>Patterns the arrangement plays are marked <b>Used</b>. Remove anything the song doesn't need with &times;.</li>
       <li><b>Load all</b> puts the song's assets into every linked grid, <b>Load</b> beside a grid puts in just its own, and <b>&uarr;</b> beside a pattern or sound puts in just that one. Use it after opening a song, so each grid has the patterns the song needs.</li>
       <li>Each pattern goes into its pattern number, replacing what's there. Other slots aren't touched. <b>Undo</b> in the grid brings back what was there. In MPC Grid each sequence is undone separately.</li>
+      <li>A song keeps one MPC project. Picking a project in <b>Add</b> brings all its sequences that have notes, in place of another project's, and the pattern menus list them. As the song starts, MPC Grid opens the project, if it isn't open already, so the song plays its sequences. It's only opened the first time; a restart starts at once.</li>
       <li>MPC Grid puts its sequences back into the open project, by number, on the track being edited. They reach the MPC when you save there. TD-3 Grid puts its grid pattern back in the grid, and adds library patterns its library doesn't have.</li>
       <li>Sounds are sent straight to the instruments: S-1 Grid's and Protein Grid's controls are set and sent, and the Bass Station's sound is sent through its editor. Undo doesn't bring a sound back, so save one you want to keep first.</li>
     </ul>
@@ -268,11 +269,11 @@
 </dialog>
 
 <script src="sync.js?v=202612150000"></script>
-<script src="song.js?v=202612141700"></script>
+<script src="song.js?v=202612151200"></script>
 <script src="library-tags.js?v=202611261900"></script>
 <script src="grid-icons.js?v=202611261000"></script>
 <script src="new-work.js?v=202612140700"></script>
-<script src="app.js?v=202612150000"></script>
+<script src="app.js?v=202612151200"></script>
 <script>
   // The tools menu closes when you click elsewhere or press Escape.
   document.addEventListener("click", (event) => {

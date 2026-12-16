@@ -20,7 +20,9 @@ const Song = (() => {
     // startSound: the song's sound is sent to it as the song starts, before the first note.
     { name: "Protein Grid", label: "Protein", url: "https://pzuzarte.github.io/protein-grid/", melodic: true, presets: true, startSound: true, channel: 1 },
     { name: "Bass Station Grid", label: "Bass Station", url: "https://pzuzarte.github.io/bass-station-grid/", melodic: true, presets: true, startSound: true, channel: 2 },
-    { name: "MPC Grid", label: "MPC", url: "https://pzuzarte.github.io/mpc-grid/", word: "Sequence", channel: 9 },
+    // project: its "sound" is an MPC Grid project, opened as the song starts, and the
+    // sequences the song plays come from it.
+    { name: "MPC Grid", label: "MPC", url: "https://pzuzarte.github.io/mpc-grid/", word: "Sequence", startSound: true, project: true, channel: 9 },
     { name: "TD-3 Grid", label: "TD-3", url: "https://pzuzarte.github.io/td3-grid/", library: true, melodic: true, channel: 3 },
   ];
   const BAR = 3840; // Pulses in a bar of 4/4, at 960 to a beat, as the grids count them.
@@ -171,6 +173,7 @@ const Song = (() => {
     const kept = song.assets[name] || { collected: "", patterns: [], sounds: [] };
     let added = 0;
     let full = 0;
+    const brought = new Set();
     for (const entry of patterns) {
       const same = kept.patterns.findIndex((item) => item.id === entry.id);
       let ref = entry.ref ?? (same >= 0 ? kept.patterns[same].ref : null);
@@ -185,9 +188,14 @@ const Song = (() => {
       if (!instrument.library && !(Number.isInteger(ref) && ref >= 0 && ref < PATTERNS)) continue;
       kept.patterns = kept.patterns.filter((item) => item.ref !== ref);
       kept.patterns.push({ ...entry, ref });
+      brought.add(entry.id);
       added += 1;
     }
     let picked = (sounds || [sound]).filter((entry) => entry && typeof entry.label === "string");
+    // A project brings its own sequences, so another project's are dropped.
+    if (instrument.project && picked.length && mainSound(kept)?.label !== picked[picked.length - 1].label) {
+      kept.patterns = kept.patterns.filter((item) => brought.has(item.id));
+    }
     let fromPattern = null;
     if (!picked.length && !kept.sounds.length) {
       fromPattern = patterns.find((entry) => entry?.sound && typeof entry.sound.label === "string" && entry.sound.data)?.sound || null;
