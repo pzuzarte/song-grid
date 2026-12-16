@@ -20,6 +20,7 @@ const Song = (() => {
     // startSound: the song's sound is sent to it as the song starts, before the first note.
     { name: "Protein Grid", label: "Protein", url: "https://pzuzarte.github.io/protein-grid/", melodic: true, presets: true, startSound: true, channel: 1 },
     { name: "Bass Station Grid", label: "Bass Station", url: "https://pzuzarte.github.io/bass-station-grid/", melodic: true, presets: true, startSound: true, channel: 2 },
+    { name: "Minitaur Grid", label: "Minitaur", url: "https://pzuzarte.github.io/minitaur-grid/", melodic: true, presets: true, startSound: true, channel: 4 },
     // project: its "sound" is an MPC Grid project, opened as the song starts, and the
     // sequences the song plays come from it.
     { name: "MPC Grid", label: "MPC", url: "https://pzuzarte.github.io/mpc-grid/", word: "Sequence", startSound: true, project: true, channel: 9 },

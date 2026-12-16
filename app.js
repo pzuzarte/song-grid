@@ -1499,6 +1499,7 @@ const FILE_TYPES = {
   "S-1 Grid": { description: "S-1 patch", accept: { "application/octet-stream": [".PRM"] } },
   "Protein Grid": { description: "Protein Grid pattern", accept: { "application/json": [".json"] } },
   "Bass Station Grid": { description: "Bass Station Grid pattern", accept: { "application/json": [".json"] } },
+  "Minitaur Grid": { description: "Minitaur Grid pattern", accept: { "application/json": [".json"] } },
   "TD-3 Grid": { description: "TD-3 pattern", accept: { "application/octet-stream": [".syx"] } },
 };
 
